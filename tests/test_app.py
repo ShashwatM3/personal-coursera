@@ -137,6 +137,8 @@ class ProviderTests(unittest.TestCase):
         choices = [{'type': 'codex', 'command': ['codex'], 'name': 'primary'}, {'type': 'claude', 'command': ['claude'], 'name': 'backup'}]
         seen = []
         def fake(argv, **kw):
+            if argv[1:] == ['login', 'status']: return 0, 'Logged in using ChatGPT', ''
+            if argv[1:] == ['auth', 'status', '--json']: return 0, json.dumps({'loggedIn': True, 'authMethod': 'claude.ai'}), ''
             seen.append((argv, kw))
             return (1, '', 'limit') if argv[0] == 'codex' else (0, json.dumps({'result': 'Answer', 'is_error': False}), '')
         with patch.object(providers, 'config', return_value={'ai': choices}), patch.object(providers.shutil, 'which', side_effect=lambda c: c), patch.object(providers, 'run', side_effect=fake), patch.dict('os.environ', {'OPENAI_API_KEY': 'secret', 'ANTHROPIC_API_KEY': 'secret'}):
@@ -145,6 +147,17 @@ class ProviderTests(unittest.TestCase):
         self.assertNotIn('OPENAI_API_KEY', seen[0][1]['env']); self.assertNotIn('ANTHROPIC_API_KEY', seen[1][1]['env'])
         self.assertIn('--ignore-user-config', seen[0][0]); self.assertIn('--strict-mcp-config', seen[1][0]); self.assertIn('', seen[1][0])
         self.assertIn('mcp_servers={}', seen[0][0])
+
+    def test_api_authenticated_command_does_not_start_model(self):
+        choice = {'type': 'codex', 'command': ['codex']}
+        calls = []
+        def fake(argv, **kw):
+            calls.append(argv)
+            return 0, 'Logged in using an API key', ''
+        with patch.object(providers, 'config', return_value={'ai': [choice]}), patch.object(providers.shutil, 'which', return_value='codex'), patch.object(providers, 'run', side_effect=fake):
+            result, code = providers.complete('system', [{'role': 'user', 'content': 'question'}])
+        self.assertEqual(code, 503)
+        self.assertEqual(calls, [['codex', 'login', 'status']])
 
     def test_quiz_uses_exact_item_and_reference(self):
         class App:

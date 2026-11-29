@@ -73,11 +73,21 @@ def complete(system, messages, max_tokens=2400):
                     return {'error': 'Inline tutoring supports Codex and Claude Code. Devin can create courses using the workflows.'}, 503
                 env = dict(os.environ)
                 # A subscription preference must not silently charge an inherited API key.
-                for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'):
+                for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN',
+                            'CLAUDE_CODE_USE_BEDROCK', 'CLAUDE_CODE_USE_VERTEX', 'CLAUDE_CODE_USE_FOUNDRY'):
                     env.pop(key, None)
                 try:
+                    status_args = ['login', 'status'] if kind == 'codex' else ['auth', 'status', '--json']
+                    status_code, status_out, status_err = run(command + status_args, cwd=temp, env=env, timeout=15)
+                    if kind == 'codex':
+                        subscribed = status_code == 0 and 'chatgpt' in (status_out + status_err).lower()
+                    else:
+                        status = json.loads(status_out)
+                        subscribed = status_code == 0 and status.get('loggedIn') is True and status.get('authMethod') == 'claude.ai'
+                    if not subscribed:
+                        continue
                     code, out, err = run(argv, prompt=prompt, cwd=temp, env=env)
-                except (OSError, subprocess.TimeoutExpired):
+                except (OSError, ValueError, AttributeError, subprocess.TimeoutExpired):
                     continue
                 if code == 0:
                     if kind == 'codex':

@@ -31,7 +31,7 @@ The installer writes a launcher in `~/.local/bin` that uses this checkout and th
 
 ## The AI preferences
 
-The agent records Codex and Claude Code preferences in `config.local.json` as ordered objects with `name`, `type`, and `command`. A command is an argument array rather than shell text, so quoted paths and executable wrappers work without shell interpolation. Login status must show subscription authentication rather than an unintended API billing method, and the selected account must be the one the user intended. The agent can use `codex login status` and `claude auth status --json` when their installed help confirms these commands, and it uses each harness's normal login flow only if sign-in is needed.
+The agent records Codex and Claude Code preferences in `config.local.json` as ordered objects with `name`, `type`, and `command`. A command is an argument array rather than shell text, so quoted paths and executable wrappers work without shell interpolation. Login status must show subscription authentication rather than an unintended API billing method, and the tutor repeats that subscription check before every call. The agent can use `codex login status` and `claude auth status --json` when their installed help confirms these commands, and it uses each harness's normal login flow only if sign-in is needed.
 
 ```json
 {

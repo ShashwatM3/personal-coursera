@@ -35,7 +35,10 @@ def discover():
         if name == 'codex' or name == 'claude':
             args = ['login', 'status'] if kind == 'codex' else ['auth', 'status', '--json']
             try:
-                code, out, err = run([executable] + args, timeout=15)
+                env = dict(os.environ)
+                for key in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'):
+                    env.pop(key, None)
+                code, out, err = run([executable] + args, timeout=15, env=env)
                 if kind == 'claude':
                     data = json.loads(out)
                     state = 'authenticated (' + str(data.get('authMethod', 'unknown method')) + ')' if data.get('loggedIn') else 'not authenticated'
