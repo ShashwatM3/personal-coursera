@@ -1,0 +1,73 @@
+# Personal Coursera
+
+Personal Coursera is a local learning library with a Coursera-style catalog and lesson player. It preserves the blue-and-white layout, module navigation, audio and video controls, transcripts, captions, notes, progress, practice assignments, and side chat of the original personal dashboard. This repository contains the reusable application and an original example course, while your own courses and account credentials stay local. It is an independent project and is not affiliated with Coursera.
+
+## Getting started with your agent
+
+Your friend can give their coding agent the following instruction. The agent will inspect their computer, launch the dashboard, and guide them through connecting their own accounts. Python 3.10 or newer is the only requirement for the dashboard itself, and macOS and Linux support the optional terminal-command installer. Windows can run the application with Python, while an Orca browser is needed only for the automatic browser launch.
+
+```text
+Clone https://github.com/ShashwatM3/personal-coursera and follow WORKFLOWS/SETUP.md.
+Use my accounts and preferences, and preserve any existing dashboard or commands.
+```
+
+## Creating a course
+
+A new course starts with an instruction to follow the course-creation workflow. That workflow collects every relevant source, verifies access, establishes the intended teaching perspective, and plans a logical sequence of modules. It asks about module limits, media types and proportions, and then creates lessons, NotebookLM recordings, measured transcripts, and quizzes. Course creation happens through your coding agent; the dashboard is where you study the result.
+
+```text
+Follow WORKFLOWS/CREATE_COURSE.md to create a course about [topic].
+I want [a recap / end-to-end teaching / my own perspective].
+My sources are [files, links, notebooks, recordings, or other material].
+```
+
+## Trying the dashboard before account setup
+
+The included example has a complete written lesson and a working self-checked quiz. Its audio and video slots are visibly pending, so it does not pretend to include generated recordings. Notes, quiz results, and progress work without an AI connection, while tutoring and AI answer checks become available after setup. A foreground server is convenient for a quick trial, and the launcher can start it in the background when you want a reusable command.
+
+```bash
+python3 server.py --port 8764
+# Or: python3 launch.py --no-open
+# Or: python3 launch.py                # opens the catalog in Orca
+```
+
+## What each account provides
+
+NotebookLM produces explainer videos and audio deep dives from your approved sources. Setup configures a primary account and two backups, each with its own authentication profile and expected email identity. Codex or Claude Code provides optional side chat and AI practice feedback through an authenticated subscription-backed CLI, in your chosen order. Devin and other agents can follow the authoring workflows, but Devin is discovered rather than used as a synchronous dashboard tutor.
+
+An installed command does not prove that a paid subscription is active or that a model is available. Discovery reports installation and available login status without making a paid model call, and setup verifies the chosen commands and billing method with you. The built-in tutor removes inherited API-key environment variables, keeps execution tools disabled, and never sends account credentials to the browser. Each question still consumes your chosen service's usage allowance, and configured providers receive the relevant course transcript or written lesson and conversation.
+
+## Repository layout
+
+A course manifest is a JSON file that describes its parts, modules, item order, and local file paths. The catalog reads these manifests automatically, so your agent can add a course without editing application code. Personal courses, generation receipts, local configuration, and progress are excluded from Git by default. The original example and reusable frontend assets are the only course and design assets included in the repository.
+
+```text
+WORKFLOWS/          setup, course creation, NotebookLM, transcripts, quizzes, recovery
+templates/          course brief, source inventory, coverage checklist
+web/                shared catalog, course player, chat, captions, vendored assets
+courses/example/    original written lesson, quiz, pending audio/video slots
+courses/<slug>/     your course.json, lessons/, media/, transcripts/, source inventory
+scripts/            discovery, scaffolding, generation, transcription, import
+config.local.json   your ordered AI commands and NotebookLM profile identities (ignored)
+.state/             progress, notes, quiz answers (ignored)
+.runs/              generation receipts and downloaded outputs (ignored)
+```
+
+## Local operation and portability
+
+The server listens only on `127.0.0.1` and rejects unrelated hosts and cross-origin requests. Only files named by a course manifest and the shared frontend assets are served, so configuration and source inventories are not downloadable routes. A second checkout cannot quietly reuse the first checkout's server, and a command installer refuses to replace an existing command. This version is a single-user local application; publishing the repository shares the application, while transferring personal courses requires separately copying their course folders.
+
+The application does not bundle your NotebookLM accounts, recordings, AI subscriptions, or private courses. Google sign-in may require a human to complete a password, two-factor prompt, or account-selection step, after which the agent can resume the workflow. NotebookLM automation uses the unofficial `notebooklm-py` CLI, whose service interfaces and quotas can change. The optional Whisper transcription dependency runs locally and downloads a model on first use, while ordinary studying uses the bundled frontend assets without a CDN.
+
+## Verification
+
+The local test suite covers course validation, safe file serving, HTTP ranges, persistent state, captions, provider routing, and NotebookLM failover and resume behavior. Its provider and NotebookLM tests use fake responses, so they spend no subscription usage. Video keyboard checks preserve Space, two-second seeking, fullscreen, captions, and typing-field exclusions. A fresh clone can run these checks before configuring any accounts.
+
+```bash
+python3 -m unittest discover -s tests -v
+node tests/test_video_keys.js
+```
+
+## License
+
+The application code and original example are available under the MIT license. The vendored Markdown parser, sanitizer, and fonts retain their own notices and licenses in `web/vendor/`. The visual layout is an independently implemented local learning interface, and no Coursera course content or account is included. Any sources and recordings you add remain subject to their own permissions and licenses.

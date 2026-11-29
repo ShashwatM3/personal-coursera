@@ -1,0 +1,22 @@
+{
+  "title": "Learning how to learn",
+  "description": "A short example of a complete written lesson, practice questions, and slots for your own explainer video and audio deep dive.",
+  "provider": "Example course",
+  "perspective": "End-to-end teaching",
+  "language": "en",
+  "parts": [{"title": "From familiarity to understanding", "modules": [{
+    "id": "M1",
+    "title": "Retrieval practice and spaced learning",
+    "goals": "1. Explain why recognition differs from recall.\n2. Use a question to test understanding.\n3. Plan a spaced review and correct mistakes.",
+    "items": [
+      {"id": "M1-video", "type": "video", "title": "Explainer: how memory becomes usable", "file": "media/M1-video.mp4", "mins": 5},
+      {"id": "M1-audio", "type": "audio", "title": "Deep dive: putting retrieval into practice", "file": "media/M1-audio.m4a", "mins": 8},
+      {"id": "M1-reading", "type": "reading", "title": "Complete written lesson", "file": "lessons/M1.md", "mins": 3},
+      {"id": "M1-quiz", "type": "quiz", "title": "Check yourself", "mins": 6, "quiz": [
+        {"q": "Why can a paragraph feel familiar even when you cannot explain it?", "a": "Recognition uses cues that are still visible. Recall requires retrieving an idea without those cues. Familiarity alone does not show that you can explain or apply the idea."},
+        {"q": "What would a useful retrieval question ask you to do?", "a": "It would ask you to explain an idea, compare it with another, or apply it to a new example without looking at the lesson. Then you would compare your answer with the lesson and correct errors."},
+        {"q": "How could you review this lesson over the next week?", "a": "After a first attempt today, try recalling it tomorrow and again several days later. Check the lesson after each attempt and adjust the next review to focus on gaps. The schedule is an example, not a rule that fits everyone."}
+      ]}
+    ]
+  }]}]
+}

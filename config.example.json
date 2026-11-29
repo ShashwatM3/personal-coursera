@@ -1,0 +1,11 @@
+{
+  "ai": [],
+  "notebooklm": {
+    "command": ["notebooklm"],
+    "profiles": [
+      {"name": "coursera-primary", "email": "primary@example.com"},
+      {"name": "coursera-backup-1", "email": "backup-one@example.com"},
+      {"name": "coursera-backup-2", "email": "backup-two@example.com"}
+    ]
+  }
+}

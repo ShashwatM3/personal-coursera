@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Course</title>
+<link rel="stylesheet" href="/web/vendor/fonts.css">
+<script src="/web/vendor/marked.min.js"></script>
+<script src="/web/vendor/purify.min.js"></script>
+<link rel="stylesheet" href="/web/chat.css"><script src="/web/captions.js"></script><script src="/web/chat.js"></script>
+<style>
+/* Coursera learner layout: 64px global header; course pages = 256px course nav + main column; item pages = module item list + content with tabs. Light theme only, as on Coursera. */
+:root {
+  --blue: #0056d2; --blue-hover: #00419e; --blue-tint: #f0f6ff; --blue-line: #c5d9f7;
+  --ink: #1f1f1f; --ink-2: #5b6780; --ink-3: #8a93a6;
+  --line: #dadce0; --line-soft: #e8eaed; --page: #ffffff; --wash: #f5f7f8;
+  --green: #1f8354; --green-tint: #e8f4ee; --red: #d30001; --red-tint: #fdeeee; --amber: #8a5300; --amber-tint: #fff4e0;
+  --font: "Source Sans 3", "Source Sans Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --mono: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html, body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5 }
+a { color: var(--blue); text-decoration: none }
+a:hover { text-decoration: underline }
+button { font: inherit; cursor: pointer; color: inherit }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px }
+[hidden] { display: none !important }
+
+/* ---------- global header ---------- */
+.gh { position: sticky; top: 0; z-index: 50; height: 64px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 20px; padding: 0 24px }
+.menu-toggle { display: none; border: 0; background: none; padding: 6px; border-radius: 4px }
+.logo { display: flex; align-items: baseline; gap: 1px; font-weight: 700; font-size: 24px; letter-spacing: -.02em; color: var(--blue); white-space: nowrap }
+.logo:hover { text-decoration: none }
+.logo small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink-2); margin-left: 8px }
+.explore { border: 1px solid var(--blue); color: var(--blue); background: #fff; border-radius: 4px; padding: 6px 14px; font-weight: 600; font-size: 14px; white-space: nowrap }
+.search { position: relative; flex: 1; max-width: 480px }
+.search input { width: 100%; height: 42px; border: 1px solid #929292; border-radius: 21px; padding: 0 52px 0 18px; font: inherit; font-size: 15px; color: var(--ink) }
+.search input::placeholder { color: #6b6b6b }
+.search .go { position: absolute; right: 4px; top: 4px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--blue); color: #fff; display: grid; place-items: center }
+.results { position: absolute; top: 48px; left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-height: 420px; overflow-y: auto; padding: 6px 0 }
+.results a { display: flex; gap: 12px; align-items: flex-start; padding: 9px 16px; color: var(--ink) }
+.results a:hover, .results a.kb { background: var(--wash); text-decoration: none }
+.results .rmeta { display: block; font-size: 13px; color: var(--ink-2) }
+.results .none { padding: 10px 16px; color: var(--ink-2); font-size: 14px }
+.gh .sp { flex: 1 }
+.gh-icons { display: flex; align-items: center; gap: 18px; color: var(--ink-2); font-size: 14px }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #3c6e47; color: #fff; display: grid; place-items: center; font-weight: 600 }
+
+/* ---------- course shell ---------- */
+.shell { display: grid; grid-template-columns: 256px minmax(0, 1fr); min-height: calc(100vh - 64px) }
+.cnav { border-right: 1px solid var(--line-soft); padding: 24px 0 40px; position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; background: #fff }
+.cnav .partner { display: flex; align-items: center; gap: 10px; padding: 0 24px 8px }
+.partner-logo { width: 32px; height: 32px; border-radius: 4px; background: #232f3e; color: #ff9900; font-weight: 700; font-size: 13px; display: grid; place-items: center; flex: none }
+.cnav .partner span { font-size: 13px; color: var(--ink-2) }
+.cnav .ctitle { padding: 0 24px 18px; font-weight: 600; font-size: 16px; line-height: 1.3; border-bottom: 1px solid var(--line-soft); margin-bottom: 8px }
+.nav-a { display: flex; align-items: center; gap: 8px; padding: 10px 24px; color: var(--ink); font-size: 15px; border-left: 4px solid transparent; width: 100%; background: none; border-top: 0; border-right: 0; border-bottom: 0; text-align: left }
+.nav-a:hover { background: var(--wash); text-decoration: none }
+.nav-a.on { border-left-color: var(--blue); background: var(--blue-tint); font-weight: 600 }
+.nav-a .chev { margin-left: auto; transition: transform .15s; color: var(--ink-2) }
+.nav-a[aria-expanded="false"] .chev { transform: rotate(-90deg) }
+.nav-sub { padding: 2px 0 6px }
+.nav-sub .grp { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ink-3); padding: 10px 24px 4px 40px }
+.nav-sub a { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 36px; font-size: 14px; color: var(--ink); border-left: 4px solid transparent }
+.nav-sub a:hover { background: var(--wash); text-decoration: none }
+.nav-sub a.on { border-left-color: var(--blue); background: var(--blue-tint); font-weight: 600 }
+.nav-sub a .mk { width: 16px; flex: none; display: grid; place-items: center }
+
+.main { padding: 32px 48px 80px; min-width: 0 }
+.col { max-width: 860px }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2); margin-bottom: 18px }
+.crumbs a { color: var(--ink-2); text-decoration: underline }
+h1.pg { font-size: 32px; line-height: 1.25; font-weight: 600; margin: 0 0 12px }
+.overline { font-size: 14px; color: var(--ink-2); margin-bottom: 4px }
+.desc { font-size: 16px; color: var(--ink); margin: 0 0 16px; max-width: 70ch }
+.left-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-2); margin-bottom: 14px }
+.objectives-btn { border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 15px; padding: 0; display: inline-flex; align-items: center; gap: 4px }
+.objectives { border: 1px solid var(--line); border-radius: 8px; padding: 14px 20px; margin: 12px 0 0; font-size: 15px }
+.objectives ol { margin: 0; padding-left: 20px }
+.objectives li + li { margin-top: 4px }
+.lesson { margin-top: 32px }
+.lesson h2 { font-size: 20px; font-weight: 600; margin: 0 0 4px }
+.lesson .lmeta { font-size: 14px; color: var(--ink-2); margin-bottom: 8px }
+.irow { display: grid; grid-template-columns: 24px 28px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px 8px; border-bottom: 1px solid var(--line-soft); color: var(--ink) }
+.irow:hover { background: var(--wash); text-decoration: none }
+.irow .it { font-size: 16px; font-weight: 600; line-height: 1.35 }
+.irow:hover .it { text-decoration: underline }
+.irow .im { font-size: 14px; color: var(--ink-2) }
+.irow .ic { color: var(--ink-2); padding-top: 1px }
+.irow .act { font-size: 14px; font-weight: 600; color: var(--blue); padding-top: 2px; white-space: nowrap }
+.irow.pending { color: var(--ink-3); pointer-events: none }
+.irow.pending .it { font-weight: 400 }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 4px; background: var(--amber-tint); color: var(--amber); margin-left: 6px; vertical-align: 2px }
+.done-ic { width: 20px; height: 20px; border-radius: 50%; background: var(--green); display: grid; place-items: center; margin-top: 1px }
+.done-ic::after { content: ""; width: 5px; height: 10px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px) }
+.todo-ic { width: 20px; height: 20px }
+
+/* home */
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; max-width: 1180px }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 20px 24px; background: #fff }
+.card + .card { margin-top: 16px }
+.card h3 { margin: 0 0 10px; font-size: 18px; font-weight: 600 }
+.resume { display: flex; gap: 16px; align-items: center; flex-wrap: wrap }
+.resume .rx { flex: 1; min-width: 200px }
+.resume .rt { font-weight: 600; font-size: 17px }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--blue); background: var(--blue); color: #fff; font-weight: 600; font-size: 15px; padding: 9px 22px; border-radius: 4px; white-space: nowrap }
+.btn:hover { background: var(--blue-hover); border-color: var(--blue-hover); text-decoration: none }
+.btn.sec { background: #fff; color: var(--blue) }
+.btn.sec:hover { background: var(--blue-tint) }
+.btn.okb { background: var(--green); border-color: var(--green) }
+.btn:disabled { opacity: 0.65; cursor: default }
+.pbar { height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden }
+.pbar i { display: block; height: 100%; background: var(--green) }
+.mlist .mrow { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 20px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line-soft) }
+.mlist .mrow:last-child { border-bottom: 0 }
+.mrow .mt { font-weight: 600; color: var(--ink) }
+.mrow .mt:hover { color: var(--blue) }
+.mrow .ms { font-size: 14px; color: var(--ink-2) }
+.mrow .mp { font-size: 13px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums }
+.mrow .mp .pbar { margin-bottom: 4px }
+.side h4 { margin: 0 0 8px; font-size: 16px }
+.side p, .side li { font-size: 14px; color: var(--ink-2) }
+.side ul { padding-left: 18px; margin: 0 }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; font-variant-numeric: tabular-nums }
+.kv span:nth-child(odd) { color: var(--ink-2) }
+.ring { display: flex; align-items: center; gap: 16px }
+.ring svg { flex: none }
+
+/* tables */
+.tbl { width: 100%; border-collapse: collapse; font-size: 15px }
+.tbl th { text-align: left; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 10px 12px; border-bottom: 1px solid var(--line) }
+.tbl td { padding: 14px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top }
+.tbl-wrap { overflow-x: auto }
+.st { font-weight: 600; font-size: 14px }
+.st.pass { color: var(--green) } .st.fail { color: var(--red) } .st.none { color: var(--ink-3) } .st.gen { color: var(--amber) }
+
+/* ---------- item page ---------- */
+.ishell { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: calc(100vh - 64px) }
+.ishell.collapsed { grid-template-columns: 0 minmax(0, 1fr) }
+.ishell.collapsed .inav { visibility: hidden }
+.inav { border-right: 1px solid var(--line-soft); position: sticky; top: 64px; height: calc(100vh - 64px); overflow-y: auto; background: #fff }
+.inav .hide { display: flex; align-items: center; gap: 6px; padding: 14px 20px; border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 14px; width: 100% }
+.inav .mh { padding: 4px 20px 12px; border-bottom: 1px solid var(--line-soft) }
+.inav .mh .ov { font-size: 13px; color: var(--ink-2) }
+.inav .mh .tt { font-weight: 600; font-size: 16px; line-height: 1.3 }
+.inav .mh select { margin-top: 10px; width: 100%; padding-right: 28px !important; text-overflow: ellipsis; font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff }
+.ilink { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 12px 20px 12px 16px; border-left: 4px solid transparent; color: var(--ink) }
+.ilink:hover { background: var(--wash); text-decoration: none }
+.ilink.on { background: var(--blue-tint); border-left-color: var(--blue) }
+.ilink .t { font-size: 15px; line-height: 1.3 }
+.ilink.on .t { font-weight: 600 }
+.ilink .m { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); margin-top: 2px }
+.ilink.pending { color: var(--ink-3); pointer-events: none }
+.icontent { padding: 20px 48px 80px; min-width: 0 }
+.itop { display: flex; align-items: center; gap: 16px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px }
+.itop .pn { display: flex; gap: 20px; font-size: 15px; font-weight: 600 }
+.show-menu { border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 14px; display: inline-flex; gap: 6px; align-items: center; padding: 0 }
+.player { background: #000; border-radius: 4px; overflow: hidden; aspect-ratio: 16 / 9; max-width: 100% }
+.player video { display: block; width: 100%; height: 100% }
+.aplayer { border-radius: 4px; background: #1f1f1f; color: #fff; padding: 28px 28px 22px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 24px; align-items: center }
+.aplayer .art { width: 96px; height: 96px; border-radius: 8px; background: var(--blue); display: grid; place-items: center }
+.aplayer .an { font-size: 13px; color: #c9cdd4 }
+.aplayer .at { font-size: 20px; font-weight: 600; line-height: 1.3; margin-bottom: 12px }
+.aplayer audio { width: 100% }
+.audio-skip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.audio-skip .pctl { margin-top: 0; color: #fff }
+.audio-skip button { background: #fff; color: #1f1f1f; border: 1px solid #c9cdd4; border-radius: 4px; padding: 5px 10px; font-size: 13px }
+.pctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--ink-2) }
+.pctl .sp { border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 2px 9px; font-size: 13px; font-variant-numeric: tabular-nums }
+.pctl .sp.on { background: var(--ink); color: #fff; border-color: var(--ink) }
+.ititle { font-size: 28px; font-weight: 600; line-height: 1.25; margin: 20px 0 6px }
+.isub { font-size: 14px; color: var(--ink-2); margin-bottom: 14px }
+.iacts { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 8px }
+.pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: #fff; border-radius: 4px; padding: 6px 12px; font-size: 14px; font-weight: 600; color: var(--blue) }
+.pill:hover { background: var(--blue-tint) }
+.pill.on { background: var(--blue-tint); border-color: var(--blue-line) }
+.tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--line); margin-top: 18px; overflow-x: auto }
+.tabs button { border: 0; background: none; padding: 10px 0 9px; font-size: 16px; font-weight: 600; color: var(--ink-2); border-bottom: 3px solid transparent; white-space: nowrap }
+.tabs button.on { color: var(--ink); border-bottom-color: var(--blue) }
+.tabp { padding: 18px 0 }
+.plain-transcript { height: min(420px, 55vh); overflow-y: auto; overscroll-behavior: contain; }
+.tscript p { margin: 0; padding: 6px 10px; border-radius: 4px; cursor: pointer; line-height: 1.6 }
+.tscript p:hover { background: var(--wash) }
+.tscript p.cur { background: #fff3c4 }
+.tscript .tnote { font-size: 13px; color: var(--ink-3); margin-bottom: 8px; padding-left: 10px }
+.ts { font-family: var(--mono); font-size: 12px; color: var(--blue); margin-right: 8px }
+.note-box textarea { width: 100%; min-height: 96px; font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; resize: vertical }
+.note-list { margin-top: 14px; display: grid; gap: 10px }
+.note { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; font-size: 15px; white-space: pre-wrap }
+.note .nm { display: flex; gap: 10px; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; white-space: normal }
+.note .nm button { border: 0; background: none; color: var(--blue); padding: 0; font-size: 13px }
+.dl a { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line-soft); font-size: 15px }
+.ifoot { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 28px; padding-top: 20px }
+.ifoot .l { margin-right: auto }
+
+/* reading */
+.prose { font-size: 17px; line-height: 1.65; max-width: 74ch }
+.prose h1 { display: none }
+.prose img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 4px; margin: 6px 0 }
+.prose hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0 }
+.prose h2 { font-size: 22px; font-weight: 600; margin: 30px 0 10px }
+.prose h3 { font-size: 18px; font-weight: 600; margin: 22px 0 8px }
+.prose p, .prose ul, .prose ol { margin: 0 0 14px }
+.prose li + li { margin-top: 4px }
+.prose code { font-family: var(--mono); font-size: .86em; background: var(--wash); border: 1px solid var(--line-soft); padding: 0 4px; border-radius: 3px }
+.prose pre { background: #f7f8fa; border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; overflow-x: auto; font-size: 14px; line-height: 1.55 }
+.prose pre code { background: none; border: 0; padding: 0; font-size: inherit }
+.prose table { border-collapse: collapse; display: block; overflow-x: auto; font-size: 15px; margin: 0 0 16px }
+.prose th, .prose td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top }
+.prose th { background: var(--wash) }
+
+/* practice assignment */
+.qcover { border: 1px solid var(--line); border-radius: 8px; margin-top: 8px }
+.qcover .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--line-soft) }
+.qcover .row:last-child { border-bottom: 0 }
+.qcover .lbl { font-size: 14px; color: var(--ink-2) }
+.qcover .val { font-size: 18px; font-weight: 600 }
+.qq { padding: 22px 0; border-bottom: 1px solid var(--line-soft) }
+.qq .qh { display: flex; justify-content: space-between; gap: 16px; align-items: baseline }
+.qq .qt { font-size: 17px; font-weight: 600 }
+.qq .pt { font-size: 14px; color: var(--ink-2); white-space: nowrap }
+.qq textarea { width: 100%; min-height: 64px; font: inherit; font-size: 15px; border: 1px solid #929292; border-radius: 4px; padding: 10px 12px; margin: 12px 0 10px; resize: vertical }
+.qq .model { border-radius: 4px; padding: 12px 16px; background: var(--wash); border-left: 4px solid var(--blue); margin-bottom: 12px; font-size: 15px }
+.qq .model b { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 2px }
+.radio { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px }
+.radio label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer }
+.radio input { width: 18px; height: 18px; accent-color: var(--blue) }
+.fb { margin-top: 10px; padding: 10px 14px; border-radius: 4px; font-size: 15px; font-weight: 600 }
+.fb.ok { background: var(--green-tint); color: var(--green) }
+.fb.no { background: var(--red-tint); color: var(--red) }
+.honor { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--ink-2); margin: 20px 0 }
+.grade-banner { display: flex; gap: 18px; align-items: center; border-radius: 8px; padding: 18px 22px; margin: 8px 0 18px }
+.grade-banner.pass { background: var(--green-tint) }
+.grade-banner.fail { background: var(--red-tint) }
+.grade-banner .g { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums }
+.grade-banner.pass .g { color: var(--green) } .grade-banner.fail .g { color: var(--red) }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #1f1f1f; color: #fff; padding: 10px 18px; border-radius: 4px; font-size: 14px; z-index: 90 }
+.err { max-width: 560px; margin: 80px auto; padding: 0 16px }
+
+@media (max-width: 1100px) { .home-grid { grid-template-columns: minmax(0, 1fr) } .main, .icontent { padding: 24px 24px 64px } }
+@media (max-width: 860px) {
+  .gh { padding: 0 16px; gap: 12px } .explore, .gh-icons .lang, .logo small { display: none }
+  .menu-toggle { display: inline-grid }
+  .shell, .ishell, .ishell.collapsed { grid-template-columns: minmax(0, 1fr) }
+  .cnav, .inav { position: fixed; z-index: 40; top: 64px; left: 0; width: min(320px, 88vw); transform: translateX(-102%); transition: transform .2s; box-shadow: 0 8px 24px rgba(0,0,0,.15); visibility: visible !important }
+  body.nav-open .cnav, body.nav-open .inav { transform: none }
+  .main, .icontent { padding: 20px 16px 64px }
+  .mlist .mrow { grid-template-columns: minmax(0, 1fr) }
+  .mrow .mp { text-align: left }
+  .aplayer { grid-template-columns: minmax(0, 1fr) } .aplayer .art { display: none }
+  .irow { grid-template-columns: 22px 24px minmax(0, 1fr) } .irow .act { display: none }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+</style>
+</head>
+<body>
+<header class="gh">
+  <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open course menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <a class="logo" href="/">coursera<small>Local learning</small></a>
+  <a class="explore" href="#home">Explore ▾</a>
+  <div class="search" role="search">
+    <input id="q" type="search" placeholder="Search this course" autocomplete="off" aria-label="Search this course">
+    <button class="go" type="button" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <span class="sp"></span>
+  <div class="gh-icons"><span class="lang">English</span><span class="avatar" title="Your library">L</span></div>
+</header>
+<div id="app"><div class="err">Loading the course…</div></div>
+
+<script>
+// ---------------- icons ----------------
+const I = {
+  video: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M10 8.6l5.2 3.4-5.2 3.4z" fill="currentColor" stroke-linejoin="round"/></svg>',
+  audio: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 14v-2a7.5 7.5 0 0115 0v2"/><rect x="3.5" y="13.5" width="4" height="7" rx="1.5"/><rect x="16.5" y="13.5" width="4" height="7" rx="1.5"/></svg>',
+  reading: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 5.5c3-1.3 6-1.3 9 .6 3-1.9 6-1.9 9-.6V19c-3-1.3-6-1.3-9 .6-3-1.9-6-1.9-9-.6z"/><path d="M12 6.1v13.5"/></svg>',
+  quiz: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 12.5l2.3 2.3 4.7-4.7"/></svg>',
+  chev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg>',
+  left: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 6l-6 6 6 6"/></svg>',
+  right: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 6l6 6-6 6"/></svg>',
+  clock: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  note: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></svg>',
+  dl: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  thumb: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 11v9H4v-9zM7 11l4-7c1.5 0 2.5 1 2.2 2.6L12.6 10H19a2 2 0 012 2.3l-1.2 6A2 2 0 0117.8 20H7"/></svg>',
+  flag: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
+};
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dur = n => n >= 60 ? `${Math.floor(n / 60)} hr${n % 60 ? ' ' + (n % 60) + ' min' : ''}` : `${n} min`;
+const fmtT = s => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` };
+const md = s => window.marked ? DOMPurify.sanitize(marked.parse(s)) : '<p>' + esc(s).replace(/\n\n+/g, '</p><p>') + '</p>';
+const app = document.getElementById('app');
+
+// ---------------- state (saved by the local server in dashboard/state.json) ----------------
+let S = {};
+function save(key, value) {
+  if (value === null || value === undefined) delete S[key]; else S[key] = value;
+  fetch('/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, value: value === undefined ? null : value }) })
+    .then(r => { if (!r.ok) throw Error(); }).catch(() => toast('Could not save. Check the server and disk space.'));
+}
+const isDone = id => !!S['done:' + id];
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600) }
+
+// ---------------- course model ----------------
+let D, MODS = [], ITEMS = [], BY = {};
+function index() {
+  MODS = []; ITEMS = []; BY = {};
+  D.parts.forEach(p => p.modules.forEach(m => { m.part = p; MODS.push(m) }));
+  const m0 = MODS[0];
+  if (D.overview && !m0?.items.some(i => i.src === D.overview.src)) { D.overview.title = 'Start here: ' + D.overview.title; m0.items.unshift(D.overview) }
+  // Media arrive later; item IDs must keep existing quiz answers and notes attached to their lesson.
+  MODS.forEach(m => m.items.forEach(it => { it.mod = m; ITEMS.push(it); BY[it.id] = it }));
+}
+const modDone = m => m.items.filter(i => isDone(i.id)).length;
+const modPct = m => (m.items.length ? Math.round(100 * modDone(m) / m.items.length) : 0);
+const minsLeft = (m, types) => m.items.filter(i => types.includes(i.type) && !isDone(i.id)).reduce((a, i) => a + i.mins, 0);
+const verb = it => it.type === 'video' ? 'Watch' : it.type === 'audio' ? 'Listen' : it.type === 'quiz' ? 'Start' : 'Read';
+const nextUp = () => ITEMS.find(i => !isDone(i.id));
+const typeLabel = it => it.type === 'quiz' ? 'Practice Assignment' : it.label;
+function quizState(it) { return S['quiz:' + it.id] || { ans: {}, mark: {}, grade: null } }
+
+// ---------------- header search ----------------
+const q = document.getElementById('q'), res = document.getElementById('results');
+function search() {
+  const t = q.value.trim().toLowerCase();
+  if (!t) { res.hidden = true; return }
+  const hits = [];
+  MODS.forEach(m => { if ((m.title + ' ' + m.heading).toLowerCase().includes(t)) hits.push({ href: '#module-' + m.num, icon: I.reading, title: `Module ${m.num}: ${m.title}`, meta: m.part.title }) });
+  ITEMS.forEach(i => {
+    const hay = (i.title + ' ' + (i.md || '') + ' ' + (i.transcript || []).join(' ') + ' ' + (i.quiz || []).map(x => x.q + x.a).join(' ')).toLowerCase();
+    if (hay.includes(t)) hits.push({ href: '#item-' + i.id, icon: I[i.type], title: i.title, meta: `${typeLabel(i)} · Module ${i.mod.num}: ${i.mod.title}` });
+  });
+  res.innerHTML = hits.length ? hits.slice(0, 30).map(h => `<a href="${h.href}"><span>${h.icon}</span><span>${esc(h.title)}<span class="rmeta">${esc(h.meta)}</span></span></a>`).join('') : '<div class="none">No matches in this course.</div>';
+  res.hidden = false;
+}
+q.addEventListener('input', search);
+q.addEventListener('focus', search);
+document.addEventListener('click', e => { if (!e.target.closest('.search')) res.hidden = true });
+res.addEventListener('click', () => { res.hidden = true; q.value = '' });
+document.getElementById('menuToggle').addEventListener('click', () => document.body.classList.toggle('nav-open'));
+
+// ---------------- course navigation (left column on course pages) ----------------
+function courseNav(active) {
+  const open = S['ui:materialOpen'] !== false;
+  let h = `<nav class="cnav" aria-label="Course navigation">
+    <div class="partner"><span class="partner-logo">L</span><span>${esc(D.provider || "Your library")}</span></div>
+    <div class="ctitle">${esc(D.title)}</div>
+    <button class="nav-a ${active.startsWith('module') || active === 'home' ? 'on' : ''}" type="button" id="matToggle" aria-expanded="${open}">Course Material <span class="chev">${I.chev}</span></button>
+    <div class="nav-sub" ${open ? '' : 'hidden'}>`;
+  D.parts.forEach(p => {
+    h += `<div class="grp">${esc(p.title)}</div>`;
+    p.modules.forEach(m => {
+      const full = modDone(m) === m.items.length;
+      h += `<a href="#module-${m.num}" class="${active === 'module-' + m.num ? 'on' : ''}"><span class="mk">${full ? '<span class="done-ic" style="width:16px;height:16px"></span>' : ''}</span>Module ${m.num}</a>`;
+    });
+  });
+  h += `</div>
+    <a class="nav-a ${active === 'grades' ? 'on' : ''}" href="#grades">Grades</a>
+    <a class="nav-a ${active === 'notes' ? 'on' : ''}" href="#notes">Notes</a>
+    <a class="nav-a ${active === 'info' ? 'on' : ''}" href="#info">Course Info</a>
+  </nav>`;
+  return h;
+}
+function wireCourseNav() {
+  const b = document.getElementById('matToggle');
+  if (b) b.addEventListener('click', () => { const open = b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', open); b.nextElementSibling.hidden = !open; save('ui:materialOpen', open) });
+}
+function shell(active, inner) {
+  document.body.classList.remove('nav-open');
+  app.innerHTML = `<div class="shell">${courseNav(active)}<main class="main">${inner}</main></div>`;
+  wireCourseNav();
+  window.scrollTo(0, 0);
+}
+
+// ---------------- home (course overview) ----------------
+function ring(pct) {
+  const r = 30, c = 2 * Math.PI * r;
+  return `<svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--line-soft)" stroke-width="8"/>${pct ? `<circle cx="38" cy="38" r="${r}" fill="none" stroke="var(--green)" stroke-width="8" stroke-dasharray="${c * pct / 100} ${c}" transform="rotate(-90 38 38)" stroke-linecap="round"/>` : ''}<text x="38" y="43" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)" font-family="inherit">${pct}%</text></svg>`;
+}
+function renderHome() {
+  const n = ITEMS.filter(i => isDone(i.id)).length, pct = (ITEMS.length ? Math.round(100 * n / ITEMS.length) : 0), nx = nextUp();
+  const vids = ITEMS.filter(i => i.type === 'video').length, auds = ITEMS.filter(i => i.type === 'audio').length;
+  const quizzes = ITEMS.filter(i => i.type === 'quiz'), passed = quizzes.filter(i => (quizState(i).grade || 0) >= 80).length;
+  const total = ITEMS.reduce((a, i) => a + i.mins, 0), left = ITEMS.filter(i => !isDone(i.id)).reduce((a, i) => a + i.mins, 0);
+  const pending = MODS.filter(m => m.pending.length).length;
+  let h = `<div class="home-grid"><div style="min-width:0">
+    <div class="overline">Course · ${MODS.length} module${MODS.length === 1 ? "" : "s"}</div>
+    <h1 class="pg">${esc(D.title)}</h1>
+    <p class="desc">${esc(D.description || "")}</p>
+    ${nx ? `<div class="card"><div class="resume"><span style="color:var(--ink-2)">${I[nx.type]}</span><div class="rx"><div class="overline">${n ? 'Resume where you left off' : 'Start the course'} · Module ${nx.mod.num}</div><div class="rt">${esc(nx.title)}</div><div class="isub" style="margin:0">${typeLabel(nx)} • ${dur(nx.mins)}</div></div><a class="btn" href="#item-${nx.id}">${n ? 'Resume' : 'Start'}</a></div></div>` :
+      `<div class="card"><h3>${ITEMS.length ? "You have completed every item in this course." : "Your lessons are being prepared."}</h3></div>`}
+    <div class="card mlist"><h3>Course Material</h3>`;
+  D.parts.forEach(p => {
+    h += `<div class="overline" style="margin-top:14px;font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.04em">${esc(p.num)} · ${esc(p.title)}</div>`;
+    p.modules.forEach(m => {
+      const pc = modPct(m);
+      h += `<div class="mrow"><div><a class="mt" href="#module-${m.num}">Module ${m.num}: ${esc(m.title)}</a><div class="ms">${m.items.length} items · ${dur(m.items.reduce((a, i) => a + i.mins, 0))}${m.pending.length ? ' · media pending' : ''}</div></div>
+        <div class="mp"><div class="pbar"><i style="width:${pc}%"></i></div>${modDone(m)}/${m.items.length} complete</div></div>`;
+    });
+  });
+  h += `</div></div>
+  <aside class="side">
+    <div class="card"><h4>Course progress</h4><div class="ring">${ring(pct)}<div class="kv" style="flex:1"><span>Items done</span><b>${n}/${ITEMS.length}</b><span>Time left</span><b>${dur(left)}</b><span>Quizzes passed</span><b>${passed}/${quizzes.length}</b></div></div></div>
+    <div class="card"><h4>Course details</h4><div class="kv"><span>Videos</span><b>${vids}</b><span>Audio lessons</span><b>${auds}</b><span>Readings</span><b>${ITEMS.filter(i => i.type === 'reading').length}</b><span>Practice assignments</span><b>${quizzes.length}</b><span>Total length</span><b>${dur(total)}</b></div></div>
+    <div class="card"><h4>New lessons</h4><p style="margin:0">${pending} module${pending === 1 ? " has" : "s have"} media pending. Each file appears here after it downloads. Last run: ${esc(D.status.lastRun || 'not yet')}.</p><p style="margin:8px 0 0"><a href="#info">See production status</a></p></div>
+  </aside></div>`;
+  shell('home', h);
+}
+
+// ---------------- module page ----------------
+function itemRow(it) {
+  const d = isDone(it.id);
+  return `<a class="irow" href="#item-${it.id}"><span>${d ? '<span class="done-ic"></span>' : '<span class="todo-ic"></span>'}</span><span class="ic">${I[it.type]}</span>
+    <span><span class="it">${esc(it.title)}</span><span class="im" style="display:block">${typeLabel(it)} • ${dur(it.mins)}${it.type === 'quiz' && quizState(it).grade != null ? ' • Grade: ' + quizState(it).grade + '%' : ''}</span></span>
+    <span class="act">${d ? '' : (S['pos:' + it.id] ? 'Resume' : verb(it))}</span></a>`;
+}
+function renderModule(num) {
+  const m = MODS.find(x => x.num === num);
+  if (!m) return renderHome();
+  const vl = minsLeft(m, ['video', 'audio']), rl = minsLeft(m, ['reading']), ql = m.items.filter(i => i.type === 'quiz' && !isDone(i.id)).length;
+  const media = m.items.filter(i => i.type === 'video' || i.type === 'audio'), study = m.items.filter(i => i.type === 'reading' || i.type === 'quiz');
+  const idx = MODS.indexOf(m), prev = MODS[idx - 1], next = MODS[idx + 1];
+  let h = `<div class="col">
+    <div class="overline">Module ${m.num} · ${esc(m.part.title)}</div>
+    <h1 class="pg">${esc(m.title)}</h1>
+    <p class="desc">${esc(m.heading)}</p>
+    <div class="left-row">${I.clock}<span>${dur(vl)} of videos and audio left</span><span>•</span><span>${dur(rl)} of readings left</span><span>•</span><span>${ql} practice assignment${ql === 1 ? '' : 's'} left</span></div>
+    <button class="objectives-btn" type="button" id="objBtn" aria-expanded="false">Show Learning Objectives ${I.chev}</button>
+    <div class="objectives" id="obj" hidden>${md(m.goals || 'No objectives listed.')}</div>
+    <section class="lesson"><h2>Lessons</h2><div class="lmeta">${media.length + m.pending.length} item${media.length + m.pending.length === 1 ? '' : 's'}</div>
+      ${media.map(itemRow).join('')}
+      ${m.pending.map(p => `<div class="irow pending"><span><span class="todo-ic"></span></span><span class="ic">${I[p.type]}</span><span><span class="it">${esc(p.title)}<span class="tag">${p.state === 'generating' ? 'Generating' : 'Coming soon'}</span></span><span class="im" style="display:block">${esc(p.label)} • added automatically when ready</span></span><span></span></div>`).join('')}
+    </section>
+    <section class="lesson"><h2>Reading and practice</h2><div class="lmeta">${study.length} items</div>${study.map(itemRow).join('')}</section>
+    <div class="ifoot">${prev ? `<a class="btn sec l" href="#module-${prev.num}">${I.left} Module ${prev.num}</a>` : ''}${next ? `<a class="btn" href="#module-${next.num}">Module ${next.num} ${I.right}</a>` : ''}</div>
+  </div>`;
+  shell('module-' + m.num, h);
+  const b = document.getElementById('objBtn');
+  b.addEventListener('click', () => { const o = document.getElementById('obj'); o.hidden = !o.hidden; b.setAttribute('aria-expanded', !o.hidden); b.firstChild.textContent = o.hidden ? 'Show Learning Objectives ' : 'Hide Learning Objectives ' });
+}
+
+// ---------------- grades ----------------
+function renderGrades() {
+  const qs = ITEMS.filter(i => i.type === 'quiz');
+  const graded = qs.filter(i => quizState(i).grade != null);
+  const avg = graded.length ? Math.round(graded.reduce((a, i) => a + quizState(i).grade, 0) / graded.length) : null;
+  let h = `<div class="col" style="max-width:980px"><h1 class="pg">Grades</h1>
+    <p class="desc">Practice assignments are self-checked. You write your answer, reveal the model answer, and mark yourself. A grade of 80% or higher passes.</p>
+    <div class="left-row"><span>Average grade: <b style="color:var(--ink)">${avg == null ? '--' : avg + '%'}</b></span><span>•</span><span>${graded.filter(i => quizState(i).grade >= 80).length} of ${qs.length} passed</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Status</th><th>Module</th><th>Weight</th><th>Grade</th></tr></thead><tbody>`;
+  qs.forEach(i => {
+    const g = quizState(i).grade, st = g == null ? '<span class="st none">Not started</span>' : g >= 80 ? '<span class="st pass">Passed</span>' : '<span class="st fail">Try again</span>';
+    h += `<tr><td><a href="#item-${i.id}">${esc(i.title)}</a><div class="isub" style="margin:0">Practice Assignment</div></td><td>${st}</td><td>Module ${i.mod.num}</td><td>--</td><td><b>${g == null ? '--' : g + '%'}</b></td></tr>`;
+  });
+  h += `</tbody></table></div></div>`;
+  shell('grades', h);
+}
+
+// ---------------- notes ----------------
+function renderNotes() {
+  const all = [];
+  ITEMS.forEach(i => (S['note:' + i.id] || []).forEach((n, k) => all.push({ i, n, k })));
+  let h = `<div class="col"><h1 class="pg">Notes</h1><p class="desc">Notes you save on any lesson appear here, newest first. A note taken on a video or audio lesson keeps the time it was taken.</p>`;
+  if (!all.length) h += `<div class="card"><p style="margin:0">You have no notes yet. Open any lesson, choose the Notes tab, and save a note.</p></div>`;
+  all.sort((a, b) => (b.n.at || '').localeCompare(a.n.at || ''));
+  all.forEach(({ i, n }) => h += `<div class="note" style="margin-bottom:10px"><div class="nm"><a href="#item-${i.id}">${esc(i.title)}</a><span>Module ${i.mod.num}</span>${n.t != null ? `<span>at ${fmtT(n.t)}</span>` : ''}<span>${esc((n.at || '').slice(0, 16).replace('T', ' '))}</span></div>${esc(n.text)}</div>`);
+  shell('notes', h + '</div>');
+}
+
+// ---------------- course info + production status ----------------
+function renderInfo() {
+  shell('info', `<div class="col"><h1 class="pg">Course Info</h1>
+    <div class="card"><h3>${esc(D.title)}</h3><p>${esc(D.description || '')}</p><p>Perspective: ${esc(D.perspective || 'End-to-end teaching')}</p><p>Provider: ${esc(D.provider || 'Your library')}</p></div>
+    <div class="card"><h3>Lesson production status</h3><p>Finished recordings appear when your course agent imports them. Generation happens through your course-creation workflow.</p>
+    ${MODS.map(m => `<p><a href="#module-${m.num}">Module ${m.num}: ${esc(m.title)}</a> · ${m.pending.length ? m.pending.length + ' media items pending' : 'All planned media available'}</p>`).join('')}</div></div>`);
+}
+
+// ---------------- item page ----------------
+function itemNav(it) {
+  const m = it.mod;
+  let h = `<nav class="inav" aria-label="Module items"><button class="hide" type="button" id="hideMenu">${I.left} Hide menu</button>
+    <div class="mh"><div class="ov">Module ${m.num}</div><div class="tt">${esc(m.title)}</div>
+    <select id="modJump" aria-label="Go to module">${MODS.map(x => `<option value="${x.num}" ${x === m ? 'selected' : ''}>Module ${x.num}: ${esc(x.title)}</option>`).join('')}</select></div>`;
+  m.items.forEach(i => h += `<a class="ilink ${i === it ? 'on' : ''}" href="#item-${i.id}"><span>${isDone(i.id) ? '<span class="done-ic"></span>' : `<span style="color:var(--ink-2)">${I[i.type]}</span>`}</span><span><span class="t">${esc(i.title)}</span><span class="m">${typeLabel(i)} • ${dur(i.mins)}</span></span></a>`);
+  m.pending.forEach(p => h += `<span class="ilink pending"><span>${I[p.type]}</span><span><span class="t">${esc(p.title)}</span><span class="m">${esc(p.label)} • ${p.state === 'generating' ? 'generating' : 'coming soon'}</span></span></span>`);
+  return h + '</nav>';
+}
+function speedRow(audio = false) { return `<div class="pctl"><span>Playback speed</span>${(audio ? [0.75, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2] : [0.75, 1, 1.25, 1.5, 1.75, 2]).map(s => `<button type="button" class="sp" data-s="${s}">${s}x</button>`).join('')}</div>` }
+function markDone(it, on) {
+  save('done:' + it.id, on ? true : null);
+  const b = document.getElementById('markBtn');
+  if (b) { b.className = on ? 'btn okb' : 'btn sec'; b.textContent = on ? 'Completed' : 'Mark as completed' }
+  const nav = document.querySelector('.inav');
+  if (nav) { nav.outerHTML = itemNav(it); wireItemNav(it) }
+}
+function wireItemNav(it) {
+  document.getElementById('hideMenu').addEventListener('click', () => { document.querySelector('.ishell').classList.add('collapsed'); document.body.classList.remove('nav-open'); document.getElementById('showMenu').hidden = false; save('ui:collapsed', true) });
+  document.getElementById('modJump').addEventListener('change', e => location.hash = 'module-' + e.target.value);
+}
+
+function renderItem(it) {
+  document.body.classList.remove('nav-open');
+  const m = it.mod, k = ITEMS.indexOf(it), prev = ITEMS[k - 1], next = ITEMS[k + 1];
+  const collapsed = !!S['ui:collapsed'];
+  let body = '';
+  if (it.type === 'video') body = `${it.notice ? `<aside class="card prose" aria-label="Video review notes"><b>Before you watch</b>${md(it.notice)}</aside>` : ''}<div class="player"><video id="media" controls preload="metadata" playsinline src="${it.src}"></video></div>${speedRow()}`;
+  if (it.type === 'audio') body = `<div class="aplayer"><div class="art">${I.audio.replace(/22/g, '48').replace('currentColor', '#fff')}</div><div><div class="at">${esc(it.title)}</div><audio id="media" controls preload="metadata" src="${it.src}"></audio><div class="audio-skip"><button type="button" data-skip="-5" aria-label="Go back 5 seconds">↶ 5 seconds</button><button type="button" data-skip="5" aria-label="Go forward 5 seconds">↷ 5 seconds</button>${speedRow(true)}</div></div></div>`;
+  let h = `<div class="ishell ${collapsed ? 'collapsed' : ''}">${itemNav(it)}<main class="icontent"><div style="max-width:1000px">
+    <div class="itop"><div class="crumbs" style="margin:0"><button class="show-menu" type="button" id="showMenu" ${collapsed ? '' : 'hidden'}>${I.right} Show menu</button><a href="#home">${esc(D.title)}</a><span>›</span><a href="#module-${m.num}">Module ${m.num}</a><span>›</span><span>${esc(it.title)}</span></div>
+    <div class="pn">${prev ? `<a href="#item-${prev.id}">${I.left} Previous</a>` : ''}${next ? `<a href="#item-${next.id}">Next ${I.right}</a>` : ''}</div></div>`;
+
+  if (it.type === 'video' || it.type === 'audio') {
+    h += body + `<h1 class="ititle">${esc(it.title)}</h1><div class="tabs" role="tablist"><button type="button" data-tab="transcript" class="on">Transcript</button><button type="button" data-tab="notes">Notes</button><button type="button" data-tab="downloads">Downloads</button></div><div class="tabp" id="tabp"></div>`;
+  } else if (it.type === 'reading') {
+    h += `<h1 class="ititle" style="margin-top:4px">${esc(it.title)}</h1><div class="isub">Reading • ${dur(it.mins)}</div><article class="prose">${md(it.md)}</article>
+      <div class="tabs" role="tablist"><button type="button" data-tab="notes" class="on">Notes</button><button type="button" data-tab="downloads">Downloads</button></div><div class="tabp" id="tabp"></div>`;
+  } else if (it.type === 'quiz') {
+    h += `<h1 class="ititle" style="margin-top:4px">Practice Assignment: ${esc(it.title)}</h1><div class="isub">Practice Assignment • ${dur(it.mins)} • Module ${m.num}: ${esc(m.title)}</div><div id="quiz"></div>`;
+  }
+  h += `<div class="ifoot">${it.type !== 'quiz' ? `<button type="button" class="${isDone(it.id) ? 'btn okb' : 'btn sec'} l" id="markBtn">${isDone(it.id) ? 'Completed' : 'Mark as completed'}</button>` : ''}
+      ${next ? `<a class="btn" href="#item-${next.id}" id="nextBtn">Go to next item</a>` : `<a class="btn" href="#home">Back to course home</a>`}</div>
+    </div></main></div>`;
+  app.innerHTML = h;
+  wireItemNav(it);
+  document.getElementById('showMenu').addEventListener('click', () => { document.querySelector('.ishell').classList.remove('collapsed'); document.getElementById('showMenu').hidden = true; save('ui:collapsed', false); if (innerWidth <= 860) document.body.classList.add('nav-open') });
+  const mb = document.getElementById('markBtn');
+  if (mb) mb.addEventListener('click', () => markDone(it, !isDone(it.id)));
+  const nb = document.getElementById('nextBtn');
+  if (nb && it.type === 'reading') nb.addEventListener('click', () => { if (!isDone(it.id)) save('done:' + it.id, true) });
+
+  const media = document.getElementById('media');
+  if (media) wireMedia(it, media);
+  if (it.type === 'quiz') renderQuiz(it);
+  const tabp = document.getElementById('tabp');
+  if (tabp) {
+    const show = name => { document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name)); renderTab(it, name, media) };
+    document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+    show(document.querySelector('.tabs button').dataset.tab);
+  }
+  const on = document.querySelector('.ilink.on');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+  window.scrollTo(0, 0);
+}
+
+function wireMedia(it, media) {
+  window.CourseChat?.attach(it, media);
+  document.querySelectorAll('[data-skip]').forEach(b => b.addEventListener('click', () => {
+    const end = Number.isFinite(media.duration) ? media.duration : Infinity;
+    media.currentTime = Math.min(end, Math.max(0, media.currentTime + Number(b.dataset.skip)));
+  }));
+  const setRate = r => { media.playbackRate = r; document.querySelectorAll('.sp').forEach(b => b.classList.toggle('on', +b.dataset.s === r)) };
+  document.querySelectorAll('.sp').forEach(b => b.addEventListener('click', () => { setRate(+b.dataset.s); save('rate', +b.dataset.s) }));
+  setRate(S.rate || 1);
+  media.addEventListener('loadedmetadata', () => { const t = S['pos:' + it.id] || 0; if (t > 5 && t < media.duration - 10) media.currentTime = t; setRate(S.rate || 1) });
+  let last = 0;
+  media.addEventListener('timeupdate', () => {
+    if (Math.abs(media.currentTime - last) > 10) { last = media.currentTime; save('pos:' + it.id, Math.round(last)) }
+    syncTranscript(media);
+  });
+  media.addEventListener('ended', () => { save('pos:' + it.id, null); if (!isDone(it.id)) markDone(it, true) });
+}
+
+function handleVideoKey(e) {
+  const fullscreen = ['f', 'F'].includes(e.key);
+  const captions = ['c', 'C'].includes(e.key);
+  const playPause = e.key === ' ' || e.code === 'Space';
+  if ((!fullscreen && !captions && !playPause && !['ArrowLeft', 'ArrowRight'].includes(e.key)) || e.altKey || e.ctrlKey || e.metaKey || (!fullscreen && !captions && e.shiftKey) || e.defaultPrevented) return;
+  if (e.target?.isContentEditable || e.target?.closest?.('input, textarea, select, [role="textbox"]')) return;
+  const media = document.querySelector('video#media');
+  if (!media) return;
+  if (playPause) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) {
+      if (media.paused) media.play().catch(() => toast('Could not start playback. Try the video’s Play button.'));
+      else media.pause();
+    }
+    return;
+  }
+  if (fullscreen || captions) {
+    const button = media.closest('.player')?.querySelector(fullscreen ? '.chat-expand' : '.caption-toggle');
+    if (!button) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) button.click();
+    return;
+  }
+  if (!Number.isFinite(media.duration) || media.duration <= 0) return;
+  e.preventDefault();
+  e.stopPropagation();
+  media.currentTime = Math.max(0, Math.min(media.duration, media.currentTime + (e.key === 'ArrowRight' ? 2 : -2)));
+}
+document.addEventListener('keydown', handleVideoKey, true);
+
+function syncTranscript(media) {
+  const ps = document.querySelectorAll('.tscript p');
+  if (!ps.length || !media.duration) return;
+  let cur = 0; ps.forEach((p, k) => { if (+p.dataset.t <= media.currentTime) cur = k });
+  ps.forEach((p, k) => p.classList.toggle('cur', k === cur && media.currentTime > 0));
+}
+function renderTab(it, name, media) {
+  const p = document.getElementById('tabp');
+  if (name === 'transcript') {
+    if (!it.transcript?.length) { p.innerHTML = '<p class="isub">A measured speech transcript has not been added yet.</p>'; return; }
+    const ts = it.transcript_times;
+    p.innerHTML = `<div class="tscript"><div class="tnote">Select a paragraph to jump to its measured speech timestamp.</div>${it.transcript.map((x, k) => `<p data-t="${ts[k]}" role="button" tabindex="0"><span class="ts">${fmtT(ts[k])}</span>${esc(x)}</p>`).join('')}</div>`;
+    p.querySelectorAll('p').forEach(el => {
+      const seek = () => { if (media) { media.currentTime = +el.dataset.t; media.play().catch(() => {}) } };
+      el.addEventListener('click', seek);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seek(); } });
+    });
+    if (media) syncTranscript(media);
+  } else if (name === 'notes') {
+    const notes = S['note:' + it.id] || [];
+    p.innerHTML = `<div class="note-box"><label for="noteText" class="isub" style="display:block">${media ? 'Your note is saved with the current playback time.' : 'Write a note about this reading.'}</label><textarea id="noteText" placeholder="Type your note here"></textarea>
+      <div style="margin-top:8px"><button class="btn" type="button" id="addNote">Save note</button></div></div>
+      <div class="note-list">${notes.map((n, k) => `<div class="note"><div class="nm">${n.t != null ? `<button type="button" data-seek="${n.t}">${fmtT(n.t)}</button>` : ''}<span>${esc((n.at || '').slice(0, 16).replace('T', ' '))}</span><button type="button" data-del="${k}">Delete</button></div>${esc(n.text)}</div>`).join('')}</div>`;
+    document.getElementById('addNote').addEventListener('click', () => {
+      const t = document.getElementById('noteText').value.trim(); if (!t) return;
+      const list = (S['note:' + it.id] || []).concat([{ text: t, t: media ? Math.round(media.currentTime) : null, at: new Date().toISOString() }]);
+      save('note:' + it.id, list); toast('Note saved'); renderTab(it, 'notes', media);
+    });
+    p.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { const list = (S['note:' + it.id] || []).slice(); list.splice(+b.dataset.del, 1); save('note:' + it.id, list.length ? list : null); renderTab(it, 'notes', media) }));
+    p.querySelectorAll('[data-seek]').forEach(b => b.addEventListener('click', () => { media.currentTime = +b.dataset.seek; media.play().catch(() => {}) }));
+  } else if (name === 'downloads') {
+    p.innerHTML = `<div class="dl">${(it.downloads || []).map(d => `<a href="${d.href}" download>${I.dl}${esc(d.name)}</a>`).join('') || '<p class="isub">No downloads for this item.</p>'}</div>`;
+  }
+}
+
+// ---------------- practice assignment ----------------
+const quizChecks = new Set();
+function renderQuiz(it) {
+  const box = document.getElementById('quiz'), st = quizState(it);
+  const mode = S['ui:quizmode:' + it.id] || 'cover';
+  if (mode === 'cover') {
+    const g = st.grade;
+    box.innerHTML = `<div class="qcover">
+      <div class="row"><div><div class="val">Submit your assignment</div><div class="lbl">${it.quiz.length} questions · check yourself or ask AI</div></div><button class="btn" type="button" id="startQ">${g == null ? 'Start' : 'Retry'}</button></div>
+      <div class="row"><div><div class="lbl">Receive grade</div><div class="val">To Pass 80% or higher</div></div><div style="text-align:right"><div class="lbl">Your grade</div><div class="val" style="color:${g == null ? 'var(--ink-3)' : g >= 80 ? 'var(--green)' : 'var(--red)'}">${g == null ? '--' : g + '%'}</div></div></div>
+    </div>
+    ${g != null ? `<div style="margin-top:16px"><button class="btn sec" type="button" id="viewQ">View submission</button></div>` : ''}`;
+    document.getElementById('startQ').addEventListener('click', () => { if (st.grade != null) save('quiz:' + it.id, { ans: {}, mark: {}, grade: st.grade }); save('ui:quizmode:' + it.id, 'take'); renderQuiz(it) });
+    const v = document.getElementById('viewQ'); if (v) v.addEventListener('click', () => { save('ui:quizmode:' + it.id, 'review'); renderQuiz(it) });
+    return;
+  }
+  const review = mode === 'review';
+  let h = review ? `<div class="grade-banner ${st.grade >= 80 ? 'pass' : 'fail'}"><span class="g">${st.grade}%</span><div><b>${st.grade >= 80 ? 'Congratulations! You passed!' : 'Try again once you are ready.'}</b><div class="isub" style="margin:0">To pass 80% or higher</div></div></div>` : '';
+  it.quiz.forEach((x, k) => {
+    const assessment = st.ai?.[k]?.answer === (st.ans[k] || '').trim() ? st.ai[k] : null;
+    const shown = (st.mark[k] !== undefined && !assessment) || st.shown?.[k] || review;
+    const verdict = { correct: 'Correct', partly_correct: 'Partly correct', incorrect: 'Incorrect' }[assessment?.verdict];
+    h += `<div class="qq" data-k="${k}"><div class="qh"><div class="qt">${k + 1}. ${esc(x.q)}</div><div class="pt">1 point</div></div>
+      <textarea aria-label="Your answer to question ${k + 1}" placeholder="Write your answer before you check it" ${review ? 'readonly' : ''}>${esc(st.ans[k] || '')}</textarea>
+      ${!review ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sec" type="button" data-check ${shown ? 'disabled' : ''}>See Answer</button><button class="btn" type="button" data-ai ${quizChecks.has(it.id + ':' + k) ? 'disabled' : ''}>${quizChecks.has(it.id + ':' + k) ? 'Checking…' : 'Check with AI'}</button></div>` : ''}
+      <div data-ai-feedback role="status" aria-live="polite">${assessment ? `<div class="fb ${assessment.verdict === 'correct' ? 'ok' : 'no'}">${assessment.error ? esc(assessment.error) : `<b>AI assessment: ${verdict}</b><p style="margin:6px 0 0;font-weight:400;white-space:pre-wrap">${esc(assessment.feedback)}</p>`}</div>` : ''}</div>
+      ${shown ? `<div class="model"><b>Model answer</b>${esc(x.a)}</div>
+        <div class="radio" role="radiogroup" aria-label="Mark your answer"><label><input type="radio" name="m${k}" value="1" ${st.mark[k] === 1 ? 'checked' : ''} ${review ? 'disabled' : ''}> My answer matches</label><label><input type="radio" name="m${k}" value="0" ${st.mark[k] === 0 ? 'checked' : ''} ${review ? 'disabled' : ''}> My answer is wrong or incomplete</label></div>
+        ${st.mark[k] === 1 ? '<div class="fb ok">Correct</div>' : st.mark[k] === 0 ? '<div class="fb no">Incorrect. Reread the model answer and the syllabus section it comes from.</div>' : ''}`
+      : ''}</div>`;
+  });
+  if (!review) h += `<label class="honor"><input type="checkbox" id="honor" ${S['ui:honor'] ? 'checked' : ''}> I wrote each answer myself before I revealed the model answer.</label>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" type="button" id="submitQ">Submit</button><button class="btn sec" type="button" id="backQ">Back to overview</button></div>`;
+  else h += `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px"><button class="btn" type="button" id="retryQ">Retry</button><button class="btn sec" type="button" id="backQ">Back to overview</button></div>`;
+  box.innerHTML = h;
+  const persist = () => save('quiz:' + it.id, st);
+  box.querySelectorAll('.qq').forEach(el => {
+    const k = +el.dataset.k, ta = el.querySelector('textarea');
+    ta.addEventListener('input', () => {
+      const changed = (st.ans[k] || '').trim() !== ta.value.trim();
+      st.ans[k] = ta.value;
+      if (changed && (st.ai?.[k] || st.mark[k] !== undefined)) {
+        if (st.ai) delete st.ai[k];
+        delete st.mark[k];
+        el.querySelector('[data-ai-feedback]').textContent = '';
+        el.querySelectorAll('input[type=radio]').forEach(r => { r.checked = false });
+        el.querySelectorAll('.fb').forEach(f => f.remove());
+      }
+    });
+    ta.addEventListener('change', () => { st.ans[k] = ta.value; persist() });
+    const c = el.querySelector('[data-check]');
+    if (c) c.addEventListener('click', () => { st.ans[k] = ta.value; st.shown = st.shown || {}; st.shown[k] = true; persist(); renderQuiz(it) });
+    const ai = el.querySelector('[data-ai]');
+    if (ai) ai.addEventListener('click', async () => {
+      const answer = ta.value.trim(), key = it.id + ':' + k;
+      if (!answer) { el.querySelector('[data-ai-feedback]').textContent = 'Write your answer first.'; ta.focus(); return }
+      if (quizChecks.has(key)) return;
+      st.ans[k] = ta.value; persist(); quizChecks.add(key);
+      ai.disabled = true; ai.textContent = 'Checking…';
+      try {
+        const response = await fetch('/api/quiz/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ module: it.mod.id, question: k, item: it.id, answer }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Could not check your answer. Please try again.');
+        if (quizState(it) !== st || (st.ans[k] || '').trim() !== answer) { toast('Your answer changed. Check it again.'); return }
+        st.ai = st.ai || {}; st.ai[k] = { ...result, answer };
+        st.mark[k] = result.verdict === 'correct' ? 1 : 0;
+        persist();
+      } catch (e) {
+        if (quizState(it) === st && (st.ans[k] || '').trim() === answer) {
+          st.ai = st.ai || {}; st.ai[k] = { answer, error: e.message || 'Could not check your answer. Please try again.' }; persist();
+        }
+      } finally {
+        quizChecks.delete(key);
+        if (box.isConnected) renderQuiz(it);
+      }
+    });
+    el.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => { st.mark[k] = +r.value; persist(); renderQuiz(it) }));
+  });
+  const back = document.getElementById('backQ'); if (back) back.addEventListener('click', () => { save('ui:quizmode:' + it.id, 'cover'); renderQuiz(it) });
+  const retry = document.getElementById('retryQ'); if (retry) retry.addEventListener('click', () => { save('quiz:' + it.id, { ans: {}, mark: {}, grade: st.grade }); save('ui:quizmode:' + it.id, 'take'); renderQuiz(it) });
+  const sub = document.getElementById('submitQ');
+  if (sub) sub.addEventListener('click', () => {
+    const unmarked = it.quiz.filter((_, k) => st.mark[k] === undefined).length;
+    if (unmarked) { toast(`Check and mark all questions first. ${unmarked} left.`); return }
+    if (!document.getElementById('honor').checked) { toast('Confirm that you wrote your answers yourself.'); return }
+    save('ui:honor', true);
+    st.grade = Math.round(100 * it.quiz.filter((_, k) => st.mark[k] === 1).length / it.quiz.length);
+    persist(); save('ui:quizmode:' + it.id, 'review');
+    if (st.grade >= 80 && !isDone(it.id)) save('done:' + it.id, true);
+    renderQuiz(it); window.scrollTo(0, 0);
+    const nav = document.querySelector('.inav'); if (nav) { nav.outerHTML = itemNav(it); wireItemNav(it) }
+  });
+}
+
+// ---------------- routing ----------------
+function route() {
+  res.hidden = true;
+  const h = location.hash.slice(1);
+  if (h.startsWith('item-') && BY[h.slice(5)]) return renderItem(BY[h.slice(5)]);
+  if (h.startsWith('module-')) return renderModule(+h.slice(7));
+  if (h === 'grades') return renderGrades();
+  if (h === 'notes') return renderNotes();
+  if (h === 'info') return renderInfo();
+  renderHome();
+}
+async function boot() {
+  try {
+    const [c, s] = await Promise.all([fetch('/api/course').then(r => r.json()), fetch('/api/state').then(r => r.json())]);
+    D = c; S = s || {}; document.title = D.title; index(); route();
+  } catch (e) {
+    app.innerHTML = `<div class="err"><h1 class="pg">The course server is not responding</h1><p>Your dashboard server needs to be running. Reload this page once it is available.</p></div>`;
+  }
+}
+window.addEventListener('hashchange', route);
+// Pick up lessons the course workflow adds while the page stays open.
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible' || !D) return;
+  try { const c = await fetch('/api/course').then(r => r.json()); const before = ITEMS.length; D = c; index(); if (ITEMS.length !== before && !document.getElementById('media')) route() } catch (e) {}
+});
+boot();
+</script>
+</body>
+</html>
