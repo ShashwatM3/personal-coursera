@@ -1,10 +1,10 @@
 # Personal Coursera
 
-Personal Coursera is a local learning library with a Coursera-style catalog and lesson player. It preserves the blue-and-white layout, module navigation, audio and video controls, transcripts, captions, notes, progress, practice assignments, and side chat of the original personal dashboard. This repository contains the reusable application and an original example course, while your own courses and account credentials stay local. It is an independent project and is not affiliated with Coursera.
+Personal Coursera is an open-source local learning library with a Coursera-style catalog and lesson player. It provides a blue-and-white layout, module navigation, audio and video controls, transcripts, captions, notes, progress, practice assignments, and side chat. This repository contains the reusable application and an original example course, while your own courses and account credentials stay local. It is an independent project and is not affiliated with Coursera.
 
 ## Getting started with your agent
 
-Your friend can give their coding agent the following instruction. The agent will inspect their computer, launch the dashboard, and guide them through connecting their own accounts. Python 3.10 or newer is the only requirement for the dashboard itself, and macOS and Linux support the optional terminal-command installer. Windows can run the application with Python, while an Orca browser is needed only for the automatic browser launch.
+Anyone can get started by giving their coding agent the following instruction. The agent will inspect the local computer, launch the dashboard, and guide the user through connecting their own accounts. Python 3.10 or newer is the only requirement for the dashboard itself, and macOS and Linux support the optional terminal-command installer. Windows can run the application with Python, while an Orca browser is needed only for the automatic browser launch.
 
 ```text
 Clone https://github.com/ShashwatM3/personal-coursera and follow WORKFLOWS/SETUP.md.
