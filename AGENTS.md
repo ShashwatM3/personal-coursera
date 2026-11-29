@@ -2,6 +2,10 @@
 
 This repository is a reusable local course library, and `README.md` explains its layout and boundaries. Setup work follows `WORKFLOWS/SETUP.md`, and course authoring follows `WORKFLOWS/CREATE_COURSE.md`. A course belongs in `courses/<slug>/`, with stable item IDs in `course.json`; personal courses and configuration are ignored by Git. Application changes belong in the shared files rather than copies of a player per course.
 
+## Required setup behavior
+
+Setup must install a terminal command that resolves from a fresh terminal outside the repository. Its default name is `coursera-dashboard`, while an existing unrelated command requires the installed alternative `personal-coursera`. The command owns a foreground server, prints its actual localhost address and `CTRL + C to stop.`, and keeps running until interrupted. Occupied ports are skipped automatically, and setup is incomplete until launch, port fallback, and Ctrl+C cleanup have been verified.
+
 ## Authoring standards
 
 The complete source inventory is the authority for scope, and a source counts as accessible only after its content has actually been read. End-to-end teaching means a learner can study this course alone, so every important concept needs an explanation, prerequisites, examples where useful, and appropriate practice. Generated recordings need inspection of actual spoken content and video frames before they are described as complete or accurate. A lesson script is not a speech transcript, and pending or blocked media must remain visibly pending.

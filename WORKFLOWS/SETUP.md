@@ -2,7 +2,7 @@
 
 ## The outcome
 
-Setup leaves a working local dashboard, a launch command where supported, and explicit account preferences. The application can launch before any AI or NotebookLM account is connected, so missing subscriptions do not block the example lesson or self-checked quiz. The agent should complete every step it can perform and collect missing preferences together. Account sign-in is the only expected human interruption when the required authentication is not already available.
+Setup leaves a working local dashboard, a required launch command on the user's PATH, and explicit account preferences. The application can launch before any AI or NotebookLM account is connected, so missing subscriptions do not block the example lesson or self-checked quiz. The agent should complete every step it can perform and collect missing preferences together. Account sign-in is the only expected human interruption when the required authentication is not already available.
 
 ## The machine and existing installations
 
@@ -14,20 +14,26 @@ python3 scripts/setup.py --init
 
 The discovery output includes command arrays that can be placed into local configuration. Ordinary `codex` and `claude` expose login-status checks, while custom wrappers and Devin need the agent to inspect their version-matched help before attempting a status command. The agent asks which exact command and account should be primary, which should be secondary, and whether an optional third provider is wanted. A shell alias or function is not an executable available to Python, so its intended executable and argument prefix must be established explicitly without copying credentials into the repository.
 
-## The application launch
+## The required launch command
 
-The agent can launch the catalog with the commands below and confirm that `/api/health` names this checkout. A port collision means another service owns that port, so the agent selects a free port instead of stopping the existing service. The default browser launch uses Orca, and `--no-open` supports a running server when an automatic browser launch is not available. A command installer preserves an existing `coursera-dashboard` command; `--name personal-coursera` provides the alternative name.
+A terminal launch command is a required setup deliverable. The agent installs `coursera-dashboard` with the command below and makes `~/.local/bin` available on the user's PATH using the appropriate shell or Windows user environment setting. The installer creates a Unix executable or Windows `.cmd` launcher that uses this checkout and the current Python executable. An existing unrelated `coursera-dashboard` command is preserved, so the agent must install `personal-coursera` instead and clearly identify that as the user's launch command.
 
 ```bash
-python3 launch.py --no-open
 python3 scripts/setup.py --install-command
-# Alternative if coursera-dashboard already exists:
+# Required alternative if coursera-dashboard already belongs to another application:
 python3 scripts/setup.py --install-command --name personal-coursera
-# Alternative port:
-python3 launch.py --port 8765 --no-open
 ```
 
-The installer writes a launcher in `~/.local/bin` that uses this checkout and the current Python executable. If that directory is absent from the user's PATH, the agent explains or adds the appropriate PATH entry without replacing their shell configuration. Windows users can use `python launch.py --no-open` instead of the Unix command installer. A foreground `python3 server.py --port 8764` session stops with Ctrl+C, while background launchers record their own server PID in `.runs/` for later cleanup.
+The agent verifies that the installed command resolves in a fresh terminal session, including a directory outside the repository. Running that command must keep the terminal occupied, print `Dashboard launched on` with the actual localhost URL, and print `CTRL + C to stop.` on the next line. The server tries the requested port and the next 19 ports before asking the operating system for a free port, so an occupied default port does not end the launch. A Ctrl+C check must confirm that the owned server stops and its port is released without stopping another service.
+
+```bash
+coursera-dashboard
+# Or personal-coursera if setup installed the alternative name.
+# Agent verification can suppress browser opening while keeping foreground operation:
+coursera-dashboard --no-open
+```
+
+The default command opens the catalog in Orca, while `--no-open` suppresses only the browser action. An unavailable Orca command leaves the foreground server running and its printed URL available. The optional `--port` argument chooses the first port to try, and `--course` opens a particular course without changing the server lifecycle. Setup remains incomplete until the actual installed command works from a fresh terminal and its foreground launch and stop behavior have been verified.
 
 ## The AI preferences
 
@@ -97,7 +103,7 @@ The `notebooklm` section contains a command array and ordered profile records wi
 
 ## The final verification
 
-The agent runs the repository's local tests and checks the catalog, example reading, quiz, and saved progress. A live tutor smoke test consumes subscription usage, so it is performed only when the user has requested that verification or sends a first question; account readiness alone is described separately. Full setup means the launch works, the chosen AI commands are compatible and authenticated as intended, and all three NotebookLM profiles pass identity and token checks. A missing login or backup is reported specifically, with the completed local application left usable and the next human sign-in step clearly identified.
+The agent runs the repository's local tests and checks the catalog, example reading, quiz, and saved progress. A live tutor smoke test consumes subscription usage, so it is performed only when the user has requested that verification or sends a first question; account readiness alone is described separately. Full setup means the required launch command works from PATH, stays in the foreground, handles occupied ports, and stops with Ctrl+C; the chosen AI commands are compatible and authenticated as intended, and all three NotebookLM profiles pass identity and token checks. A missing login or backup is reported specifically, with the completed local application left usable and the next human sign-in step clearly identified.
 
 ```bash
 python3 -m unittest discover -s tests -v

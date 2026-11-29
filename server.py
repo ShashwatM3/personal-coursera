@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Loopback-only course dashboard; only manifest-listed course files are served."""
-import argparse
+import errno
 import json
 import mimetypes
 import re
@@ -196,16 +196,23 @@ class Handler(BaseHTTPRequestHandler):
             self.json({'error': 'Could not read or save local data. Check permissions and disk space.'}, 500)
 
 
+def bind_server(port):
+    """Bind each candidate directly so another process cannot win a preflight race."""
+    ports = [0] if port == 0 else [*range(port, min(port + 20, 65536)), 0]
+    for candidate in ports:
+        try:
+            return ThreadingHTTPServer(('127.0.0.1', candidate), Handler)
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+    raise OSError('No localhost port is available.')
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', type=int, default=8764)
-    args = parser.parse_args()
-    try:
-        with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
-            print(f'Personal Coursera: http://127.0.0.1:{server.server_port}/', flush=True)
-            server.serve_forever()
-    except KeyboardInterrupt:
-        pass
+    import sys
+    from launch import main as launch
+    sys.argv.insert(1, '--no-open')
+    launch()
 
 
 if __name__ == '__main__':

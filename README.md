@@ -4,7 +4,7 @@ Personal Coursera is an open-source local learning library with a Coursera-style
 
 ## Getting started with your agent
 
-Anyone can get started by giving their coding agent the following instruction. The agent will inspect the local computer, launch the dashboard, and guide the user through connecting their own accounts. Python 3.10 or newer is the only requirement for the dashboard itself, and macOS and Linux support the optional terminal-command installer. Windows can run the application with Python, while an Orca browser is needed only for the automatic browser launch.
+Anyone can get started by giving their coding agent the following instruction. The agent will inspect the local computer, launch the dashboard, and guide the user through connecting their own accounts. Python 3.10 or newer is the only requirement for the dashboard itself, and setup must install a terminal command on macOS, Linux, or Windows. An Orca browser is needed only for the automatic browser launch.
 
 ```text
 Clone https://github.com/ShashwatM3/personal-coursera and follow WORKFLOWS/SETUP.md.
@@ -21,15 +21,20 @@ I want [a recap / end-to-end teaching / my own perspective].
 My sources are [files, links, notebooks, recordings, or other material].
 ```
 
-## Trying the dashboard before account setup
+## Launching the Dashboard
 
-The included example has a complete written lesson and a working self-checked quiz. Its audio and video slots are visibly pending, so it does not pretend to include generated recordings. Notes, quiz results, and progress work without an AI connection, while tutoring and AI answer checks become available after setup. A foreground server is convenient for a quick trial, and the launcher can start it in the background when you want a reusable command.
+Once setup is complete, the dashboard launches by running the installed terminal command. Its default name is `coursera-dashboard`, and setup must install it and make it available on the user's PATH. The command stays in the foreground and prints the actual local address followed by `CTRL + C to stop.` The terminal remains occupied until Ctrl+C stops the server and releases its port.
 
 ```bash
-python3 server.py --port 8764
-# Or: python3 launch.py --no-open
-# Or: python3 launch.py                # opens the catalog in Orca
+coursera-dashboard
 ```
+
+```text
+Dashboard launched on http://127.0.0.1:8764/
+CTRL + C to stop.
+```
+
+An occupied default port makes the launcher try the next localhost ports automatically. If the next 19 ports are also occupied, the operating system chooses a free localhost port, and the launch message shows the address actually selected. An existing unrelated `coursera-dashboard` command is preserved, so setup must install the alternative `personal-coursera` command and tell the user that this is their launch command. The included example reading and self-checked quiz work before account setup, while tutoring and AI feedback become available after accounts are connected.
 
 ## What each account provides
 
@@ -55,13 +60,13 @@ config.local.json   your ordered AI commands and NotebookLM profile identities (
 
 ## Local operation and portability
 
-The server listens only on `127.0.0.1` and rejects unrelated hosts and cross-origin requests. Only files named by a course manifest and the shared frontend assets are served, so configuration and source inventories are not downloadable routes. A second checkout cannot quietly reuse the first checkout's server, and a command installer refuses to replace an existing command. This version is a single-user local application; publishing the repository shares the application, while transferring personal courses requires separately copying their course folders.
+The server listens only on `127.0.0.1` and rejects unrelated hosts and cross-origin requests. Only files named by a course manifest and the shared frontend assets are served, so configuration and source inventories are not downloadable routes. Each launch owns its foreground server and chooses an available port, and a command installer refuses to replace an existing command. This version is a single-user local application; publishing the repository shares the application, while transferring personal courses requires separately copying their course folders.
 
 The application does not bundle your NotebookLM accounts, recordings, AI subscriptions, or private courses. Google sign-in may require a human to complete a password, two-factor prompt, or account-selection step, after which the agent can resume the workflow. NotebookLM automation uses the unofficial `notebooklm-py` CLI, whose service interfaces and quotas can change. The optional Whisper transcription dependency runs locally and downloads a model on first use, while ordinary studying uses the bundled frontend assets without a CDN.
 
 ## Verification
 
-The local test suite covers course validation, safe file serving, HTTP ranges, persistent state, captions, provider routing, and NotebookLM failover and resume behavior. Its provider and NotebookLM tests use fake responses, so they spend no subscription usage. Video keyboard checks preserve Space, two-second seeking, fullscreen, captions, and typing-field exclusions. A fresh clone can run these checks before configuring any accounts.
+The local test suite covers command installation, foreground launch and Ctrl+C cleanup, port fallback, course validation, safe file serving, persistent state, captions, and provider routing. Its provider and NotebookLM tests use fake responses, so they spend no subscription usage. Video keyboard checks preserve Space, two-second seeking, fullscreen, captions, and typing-field exclusions. A fresh clone can run these checks before configuring any accounts.
 
 ```bash
 python3 -m unittest discover -s tests -v

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only machine discovery, optional local configuration and launcher installation."""
+"""Machine discovery and installation of the required dashboard command."""
 import argparse
 import json
 import os
@@ -65,13 +65,16 @@ def main():
                 f.write((ROOT / 'config.example.json').read_text())
             target.chmod(0o600)
     if args.install_command:
-        if os.name == 'nt':
-            sys.exit('On Windows, launch with python launch.py --no-open; command installation is for macOS/Linux.')
         if args.name not in ('coursera-dashboard', 'personal-coursera'):
             sys.exit('Use coursera-dashboard or personal-coursera for the command name.')
         directory = Path.home() / '.local/bin'; directory.mkdir(parents=True, exist_ok=True)
-        path = directory / args.name
-        content = '#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' ' + shlex.quote(str(ROOT / 'launch.py')) + ' "$@"\n'
+        path = directory / (args.name + '.cmd' if os.name == 'nt' else args.name)
+        if os.name == 'nt':
+            python = sys.executable.replace('%', '%%')
+            launcher = str(ROOT / 'launch.py').replace('%', '%%')
+            content = f'@echo off\n"{python}" "{launcher}" %*\n'
+        else:
+            content = '#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' ' + shlex.quote(str(ROOT / 'launch.py')) + ' "$@"\n'
         if path.exists() or path.is_symlink():
             if path.read_text() != content:
                 sys.exit(f'{args.name} already exists and was preserved. Use --name personal-coursera or python launch.py.')

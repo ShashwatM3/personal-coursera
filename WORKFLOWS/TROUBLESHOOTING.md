@@ -2,7 +2,7 @@
 
 ## An occupied port or existing command
 
-An occupied port means another dashboard or service may already be running. The launcher checks the application identity and checkout path before reusing a server, so another checkout remains protected. A free `--port` resolves the collision without stopping the existing service. An existing `coursera-dashboard` command likewise remains untouched, and `--name personal-coursera` installs a separate launcher.
+An occupied port means another dashboard or service may already be running. The launcher skips occupied ports and owns a new foreground server, so existing services remain protected. It tries the requested port and the next 19 ports, then asks the operating system to select a free port. An existing `coursera-dashboard` command likewise remains untouched, and `--name personal-coursera` installs a separate launcher.
 
 ## An unavailable tutor
 
@@ -28,4 +28,4 @@ python3 scripts/course.py validate my-course
 
 ## Progress and process cleanup
 
-Progress, notes, quiz answers, and playback positions live in `.state/<course>.json`, while chat conversations live in the studying browser's local storage. A malformed progress file must be preserved and repaired rather than silently reset. Background servers record their own PID in `.runs/server-<port>.pid`, and stopping one requires checking that PID still belongs to this checkout's `server.py`. Browser tabs opened for agent verification are closed after the check, while pre-existing and unrelated tabs remain open.
+Progress, notes, quiz answers, and playback positions live in `.state/<course>.json`, while chat conversations live in the studying browser's local storage. A malformed progress file must be preserved and repaired rather than silently reset. The installed launch command owns a foreground server, and Ctrl+C stops that session and releases its port. Browser tabs opened for agent verification are closed after the check, while pre-existing and unrelated tabs remain open.

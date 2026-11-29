@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Launch this checkout without replacing another dashboard's server or command."""
+"""Run this checkout in the foreground until Ctrl+C."""
 import argparse
-import json
 import os
-from pathlib import Path
-import socket
+import signal
 import subprocess
 import sys
-import time
-import urllib.request
 
-ROOT = Path(__file__).resolve().parent
+from server import bind_server
 
 
 def main():
@@ -19,43 +15,28 @@ def main():
     parser.add_argument('--port', type=int, default=int(os.environ.get('COURSERA_DASHBOARD_PORT', '8764')))
     parser.add_argument('--no-open', action='store_true')
     args = parser.parse_args()
+    if not 0 <= args.port <= 65535:
+        parser.error('Port must be between 0 and 65535.')
     if args.course:
         from library import get_course
         get_course(args.course)
-    base = f'http://127.0.0.1:{args.port}'
-    def ready():
-        try:
-            with urllib.request.urlopen(base + '/api/health', timeout=1) as response:
-                data = json.load(response)
-                return data.get('app') == 'personal-coursera' and data.get('root') == str(ROOT)
-        except (OSError, ValueError):
-            return False
-    if not ready():
-        with socket.socket() as sock:
-            if sock.connect_ex(('127.0.0.1', args.port)) == 0:
-                sys.exit(f'Port {args.port} belongs to another service. Use --port with a free port.')
-        logs = ROOT / '.runs'; logs.mkdir(exist_ok=True)
-        with (logs / 'server.log').open('a') as log:
-            p = subprocess.Popen([sys.executable, str(ROOT / 'server.py'), '--port', str(args.port)], cwd=ROOT,
-                                 stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            (logs / f'server-{args.port}.pid').write_text(str(p.pid))
-        for _ in range(50):
-            if ready():
-                break
-            if p.poll() is not None:
-                sys.exit('Server failed. Check .runs/server.log.')
-            time.sleep(.2)
-        else:
-            p.terminate()
-            sys.exit('Server did not become ready. Check .runs/server.log.')
-    url = base + (f'/courses/{args.course}/' if args.course else '/')
-    print(url)
-    if not args.no_open:
-        command = os.environ.get('ORCA_CLI_COMMAND', 'orca-dev' if os.environ.get('ORCA_DEV_REPO_ROOT') else 'orca')
-        try:
-            subprocess.run([command, 'tab', 'create', '--url', url, '--json'], check=True)
-        except (OSError, subprocess.CalledProcessError):
-            sys.exit('The dashboard is running. Orca could not open it; the URL is shown above.')
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt))
+    try:
+        with bind_server(args.port) as server:
+            url = f'http://127.0.0.1:{server.server_port}/' + (f'courses/{args.course}/' if args.course else '')
+            print(f'Dashboard launched on {url}\nCTRL + C to stop.', flush=True)
+            if not args.no_open:
+                command = os.environ.get('ORCA_CLI_COMMAND', 'orca-dev' if os.environ.get('ORCA_DEV_REPO_ROOT') else 'orca-ide' if sys.platform.startswith('linux') else 'orca')
+                try:
+                    subprocess.run([command, 'tab', 'create', '--url', url, '--json'], check=True,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+                except (OSError, subprocess.SubprocessError):
+                    print('Orca could not open the dashboard. The URL above is available.', flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        print('\nDashboard stopped.', flush=True)
+    except OSError as exc:
+        sys.exit(f'Could not launch the dashboard: {exc}')
 
 
 if __name__ == '__main__':
